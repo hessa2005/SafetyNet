@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CE SDP • Child Safety & Security Dashboard</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+*{box-sizing:border-box}
+:root{
+  --burg:#8b123e;--burg2:#a81650;--burg3:#5f0d2d;--ink:#4b2032;
+  --glass:rgba(255,255,255,.78);--glass2:rgba(255,255,255,.62);
+  --stroke:rgba(255,255,255,.82);--shadow:0 18px 50px rgba(79,10,39,.18);
+}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);min-height:100vh;background:rgba(249,246,248,0.96);position:relative}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(135deg,rgba(255,246,249,.58),rgba(245,226,235,.38));backdrop-filter:blur(1px);pointer-events:none}
+button,input{font:inherit}
+button{cursor:pointer}
+.topHeader{height:195px;position:relative;overflow:hidden;background:rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 8px 28px rgba(75,12,40,.12);z-index:2}
+.headerScene{position:absolute;inset:0;background:url('header_buildings_children.png') center center/cover no-repeat;opacity:1}
+.headerWash{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,250,252,.55) 0%,rgba(255,250,252,.30) 25%,rgba(255,250,252,.03) 58%,rgba(255,250,252,.02) 100%)}
+.headerInner{height:100%;position:relative;display:flex;align-items:center;padding:14px 28px;gap:20px;z-index:1}
+.logo{width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(83,10,42,.18));border-radius:50%}
+.headerTitle{font-size:30px;font-weight:800;color:var(--burg3);letter-spacing:.2px}
+.headerSubtitle{font-size:16px;font-weight:600;color:#7d2546;margin-top:7px}
+.tagline{font-size:14px;color:#8c3153;margin-top:9px;letter-spacing:.5px}
+.systemStatus{position:absolute;right:28px;top:28px;padding:10px 16px;border-radius:999px;background:rgba(82,10,39,.9);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(78,8,38,.18);z-index:2}
+.statusDot{width:9px;height:9px;border-radius:50%;background:#23c55e;box-shadow:0 0 0 4px rgba(35,197,94,.13)}
+.layout{position:relative;z-index:1;display:grid;grid-template-columns:250px 1fr;gap:18px;padding:18px;max-width:1800px;margin:auto}
+.sidebar{min-height:calc(100vh - 226px);background:linear-gradient(180deg,rgba(82,9,42,.95),rgba(53,10,31,.92));border:1px solid rgba(255,255,255,.25);border-radius:26px;padding:22px 14px;box-shadow:0 22px 55px rgba(71,9,38,.24);color:#fff;display:flex;flex-direction:column}
+.brandMini{text-align:center;font-size:13px;opacity:.82;margin-bottom:18px;letter-spacing:1.4px}
+.nav{display:flex;flex-direction:column;gap:8px}
+.navItem{display:flex;align-items:center;gap:13px;padding:14px 15px;border-radius:15px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;background:transparent;border:1px solid transparent;transition:.2s}
+.navItem:hover,.navItem.active{background:linear-gradient(90deg,rgba(208,34,103,.75),rgba(148,18,65,.72));border-color:rgba(255,255,255,.18);box-shadow:0 8px 18px rgba(30,0,15,.15)}
+.navIcon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-size:18px;flex:0 0 38px}
+.sideQuote{margin-top:auto;text-align:center;color:rgba(255,255,255,.7);font-style:italic;line-height:1.5;padding:25px 12px 8px;font-size:14px}
+.sideHeart{color:#f06a9d;font-size:22px;margin-top:8px}
+.content{min-width:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.stat,.card{background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:20px}
+.stat{min-height:112px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.stat:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-35px;bottom:-60px;background:rgba(139,18,62,.08)}
+.statTitle{font-size:16px;font-weight:800;color:var(--burg3)}
+.statValue{font-size:38px;line-height:1.1;font-weight:900;color:var(--burg);margin-top:5px}
+.stat.green{border-left:6px solid #25a765}.stat.red{border-left:6px solid #d41d4f}
+.stat.green .statValue{color:#13864d}.stat.red .statValue{color:#c41645}
+.dashboardGrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(310px,.85fr);gap:16px}
+.card{padding:18px;margin-bottom:16px}
+.card h3{margin:0 0 13px;color:var(--burg3);font-size:18px;display:flex;align-items:center;gap:9px}
+.card h3:before{content:"";width:7px;height:22px;border-radius:8px;background:var(--burg2);display:inline-block}
+.tableWrapper{overflow:auto;border-radius:14px;background:rgba(255,255,255,.38)}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th{background:rgba(126,16,56,.92);color:#fff;padding:12px 9px;font-size:13px;white-space:nowrap}
+td{padding:11px 8px;border-bottom:1px solid rgba(116,24,61,.12);text-align:center;font-size:13px;color:#54253a;background:rgba(255,255,255,.22)}
+tr:hover td{background:rgba(255,255,255,.5)}
+.safe{color:#13864d;font-weight:800}.missing{color:#c41645;font-weight:900}
+button{background:linear-gradient(135deg,var(--burg2),var(--burg));border:0;padding:9px 14px;color:#fff;border-radius:11px;font-weight:700;box-shadow:0 7px 15px rgba(130,14,60,.18);transition:.18s}
+button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.panelButton{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:14px;padding:12px 14px}
+.slidePanel{max-height:0;overflow:hidden;transition:max-height .4s ease}.slidePanel.open{max-height:620px;padding-top:10px}
+label{display:block;margin-top:9px;margin-bottom:5px;font-size:12px;font-weight:800;color:#6f2744}
+input{width:100%;padding:11px 12px;border-radius:11px;border:1px solid rgba(129,31,72,.16);background:rgba(255,255,255,.78);color:#4b2032;outline:none}
+input:focus{border-color:#a81650;box-shadow:0 0 0 3px rgba(168,22,80,.1)}
+.coordinateGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.securityNote{margin-top:12px;padding:10px 12px;border-radius:11px;background:rgba(139,18,62,.06);font-size:11px;line-height:1.45;color:#6f4252}
+.mapCard iframe{width:100%;height:350px;border:none;border-radius:15px;background:#eee;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.mapInfo{display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(255,255,255,.48);border-radius:11px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#6e3049}
+.mapInfo span:last-child{font-weight:800;color:var(--burg3)}
+.childInfo{background:rgba(255,255,255,.72);padding:11px;margin-top:7px;border-radius:11px;text-align:left;color:#57243a;line-height:1.55}
+.cameraCard{padding:18px}
+.cameraTop{display:flex;gap:9px;align-items:end}
+.cameraTop>div{flex:1}
+.cameraFrame{margin-top:12px;height:245px;border-radius:15px;overflow:hidden;background:linear-gradient(135deg,#351522,#7d274b);border:1px solid rgba(255,255,255,.8);display:grid;place-items:center;position:relative}
+.cameraFrame iframe{width:100%;height:100%;border:0;background:#25131b}
+.cameraPlaceholder{color:#fff;text-align:center;opacity:.82;font-size:14px}.cameraPlaceholder strong{display:block;font-size:30px;margin-bottom:7px}
+.quickGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.quickBtn{min-height:72px;display:flex;align-items:center;gap:11px;padding:12px;border-radius:15px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9);color:var(--burg3);box-shadow:none}.quickBtn:hover{background:rgba(255,255,255,.8);transform:none}
+.quickIcon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(139,18,62,.1);font-size:19px}
+@media(max-width:1100px){.layout{grid-template-columns:210px 1fr}.dashboardGrid{grid-template-columns:1fr}.systemStatus{right:16px}.headerTitle{font-size:24px}}
+@media(max-width:800px){.topHeader{height:165px}.headerInner{padding:10px 16px}.logo{width:105px;height:105px}.headerTitle{font-size:20px}.headerSubtitle{font-size:12px}.systemStatus{font-size:10px;top:12px;right:12px}.layout{grid-template-columns:1fr;padding:12px}.sidebar{min-height:auto}.nav{display:grid;grid-template-columns:1fr 1fr}.sideQuote{display:none}.stats{grid-template-columns:1fr 1fr}.cameraTop{flex-direction:column;align-items:stretch}.cameraTop button{width:100%}}
+@media(max-width:520px){.stats{grid-template-columns:1fr}.nav{grid-template-columns:1fr}.logo{width:85px;height:85px}.headerTitle{font-size:17px}.headerSubtitle,.tagline{font-size:10px}.topHeader{height:145px}.headerScene{background-size:auto 100%}}
+</style>
+
+</head>
+
+<body>
+<header class="topHeader">
+  <div class="headerScene"></div>
+  <div class="headerWash"></div>
+  <div class="headerInner">
+    <img class="logo" src="CE_SDP_Logo.png" alt="CE SDP">
+    <div>
+      <div class="headerTitle">Child Safety &amp; Security Dashboard</div>
+      <div class="headerSubtitle">CE SDP • RFID Security &amp; Real-Time Location Monitoring System</div>
+      <div class="tagline">Safe Children &nbsp; • &nbsp; Brighter Future</div>
+    </div>
+  </div>
+  <div class="systemStatus"><span class="statusDot"></span> SYSTEM ONLINE</div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brandMini">CE SDP • SECURITY CONTROL</div>
+    <nav class="nav">
+      <a class="navItem active" href="#home"><span class="navIcon">⌂</span>Home</a>
+      <a class="navItem" href="#tracking"><span class="navIcon">⌖</span>Live Tracking</a>
+      <a class="navItem" href="#history"><span class="navIcon">◷</span>Location History</a>
+      <a class="navItem" href="#alerts"><span class="navIcon">!</span>Missing Child Alert</a>
+      <a class="navItem" href="#camera"><span class="navIcon">▣</span>Live Camera</a>
+      <a class="navItem" href="#settings"><span class="navIcon">⚙</span>Settings</a>
+    </nav>
+    <div class="sideQuote">Because<br>every child<br>deserves to be safe<div class="sideHeart">♥</div></div>
+  </aside>
+
+  <main class="content" id="home">
+    <div class="stats">
+      <div class="stat green"><div class="statTitle">Children Inside</div><span class="statValue" id="inside">0</span></div>
+      <div class="stat red"><div class="statTitle">Missing Alerts</div><span class="statValue" id="missing">0</span></div>
+    </div>
+
+    <div class="dashboardGrid">
+      <section>
+        <div class="card" id="tracking">
+          <h3>Live Child Tracking</h3>
+          <div class="tableWrapper">
+            <table>
+              <thead><tr><th>ID</th><th>Location</th><th>Time</th><th>Status</th><th>Map</th><th>View</th></tr></thead>
+              <tbody id="table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mapCard">
+          <h3>Live Location Map</h3>
+          <div class="mapInfo"><span>Selected Location</span><span id="currentMapLocation">Default</span></div>
+          <iframe id="map" src="https://maps.google.com/maps?q=25.2854,51.5310&amp;z=16&amp;output=embed"></iframe>
+        </div>
+
+        <div class="card cameraCard" id="camera">
+          <h3>Live Camera</h3>
+          <div class="cameraTop">
+            <div><label>Camera IP Address</label><input id="cameraIP" placeholder="Enter IP (e.g. 192.168.1.50)"></div>
+            <button type="button" onclick="connectCamera()">Connect Camera</button>
+          </div>
+          <div class="cameraFrame" id="cameraFrame">
+            <div class="cameraPlaceholder"><strong>◉</strong>Enter the camera IP and press Connect</div>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card" id="alerts">
+          <h3>Missing Child Alert</h3>
+          <div class="childInfo" style="display:block">
+            <div style="font-weight:800;color:#8b123e;margin-bottom:6px">Security Alert Panel</div>
+            <div style="font-size:12px">Use <b>View</b> beside a child to inspect details and use <b>Child Found</b>.</div>
+          </div>
+        </div>
+
+        <div class="card" id="history">
+          <h3>Recent Location History</h3>
+          <div class="childInfo" style="display:block">Open a child's <b>View</b> button to display the latest location records.</div>
+        </div>
+
+        <div class="card" id="settings">
+          <button class="panelButton" onclick="toggleChild()"><span>👤 Edit Child Information</span><span>⌄</span></button>
+          <div id="childPanel" class="slidePanel">
+            <label>Child ID</label><input id="childID" placeholder="EPC / Child ID">
+            <label>Name</label><input id="name" placeholder="Child name">
+            <label>Age</label><input id="age" placeholder="Age">
+            <label>Parent</label><input id="parent" placeholder="Parent name">
+            <label>Phone</label><input id="phone" placeholder="Phone number">
+            <br><button onclick="saveChild()">Save Child</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <button class="panelButton" onclick="toggleDevice()"><span>📡 Device Locations</span><span>⌄</span></button>
+          <div id="devicePanel" class="slidePanel">
+            <label>Device ID</label><input id="deviceID" placeholder="Example: device1">
+            <label>Location Name</label><input id="deviceName" placeholder="Example: GATE A">
+            <div class="coordinateGrid">
+              <div><label>Latitude</label><input id="lat" type="number" step="any" placeholder="25.285400"></div>
+              <div><label>Longitude</label><input id="lng" type="number" step="any" placeholder="51.531000"></div>
+            </div>
+            <br><button onclick="saveDevice()">Save Device Location</button>
+            <div class="securityNote">Latitude and longitude are stored in Firebase and can be used by the parent application.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <div class="quickGrid">
+            <a class="quickBtn" href="#alerts"><span class="quickIcon">🔔</span><span>Missing Child Alert</span></a>
+            <a class="quickBtn" href="#camera"><span class="quickIcon">▣</span><span>Live Camera</span></a>
+            <a class="quickBtn" href="#tracking"><span class="quickIcon">⌖</span><span>Location Map</span></a>
+            <a class="quickBtn" href="#settings"><span class="quickIcon">⚙</span><span>Settings</span></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+
+
+// =========================================================
+// FIREBASE
+// =========================================================
+
+var firebaseConfig={
+
+databaseURL:
+"https://rfidproject-4de3a-default-rtdb.firebaseio.com/"
+
+};
+
+
+firebase.initializeApp(
+firebaseConfig
+);
+
+
+var db=
+firebase.database();
+
+
+// =========================================================
+// DATA
+// =========================================================
+
+var lastData={};
+
+var missingData={};
+
+var deviceData={};
+
+
+// =========================================================
+// PANELS
+// =========================================================
+
+function toggleChild(){
+
+document
+.getElementById("childPanel")
+.classList
+.toggle("open");
+
+}
+
+
+function toggleDevice(){
+
+document
+.getElementById("devicePanel")
+.classList
+.toggle("open");
+
+}
+
+
+// =========================================================
+// SAVE CHILD
+// =========================================================
+
+function saveChild(){
+
+var id=
+document
+.getElementById("childID")
+.value
+.trim();
+
+
+if(id==""){
+
+alert("Please enter Child ID");
+
+return;
+
+}
+
+
+db.ref(
+"Children/"+id
+)
+.set({
+
+name:
+document.getElementById("name").value,
+
+age:
+document.getElementById("age").value,
+
+parent:
+document.getElementById("parent").value,
+
+phone:
+document.getElementById("phone").value
+
+})
+.then(function(){
+
+alert(
+"Child Saved Successfully"
+);
+
+});
+
+}
+
+
+// =========================================================
+// SAVE DEVICE
+// =========================================================
+
+function saveDevice(){
+
+var id=
+document
+.getElementById("deviceID")
+.value
+.trim();
+
+
+var name=
+document
+.getElementById("deviceName")
+.value
+.trim();
+
+
+var latitude=
+document
+.getElementById("lat")
+.value
+.trim();
+
+
+var longitude=
+document
+.getElementById("lng")
+.value
+.trim();
+
+
+if(
+id=="" ||
+name=="" ||
+latitude=="" ||
+longitude==""
+){
+
+alert(
+"Please enter Device ID, Location, Latitude and Longitude"
+);
+
+return;
+
+}
+
+
+// =========================================================
+// IMPORTANT CHANGE
+//
+// Save:
+// name
+// latitude
+// longitude
+//
+// in DeviceLocation/deviceID
+// =========================================================
+
+db.ref(
+"DeviceLocation/"+id
+)
+.set({
+
+name:name,
+
+latitude:parseFloat(latitude),
+
+longitude:parseFloat(longitude)
+
+})
+.then(function(){
+
+alert(
+"Device Location Saved Successfully"
+);
+
+
+// Update map immediately
+
+showCoordinatesOnMap(
+parseFloat(latitude),
+parseFloat(longitude),
+name
+);
+
+
+})
+.catch(function(error){
+
+alert(
+"Firebase Error: "+
+error.message
+);
+
+});
+
+}
+
+
+// =========================================================
+// FIREBASE REALTIME LISTENERS
+// =========================================================
+
+db.ref(
+"LastLocation"
+)
+.on(
+"value",
+function(snap){
+
+lastData=
+snap.val() || {};
+
+render();
+
+}
+);
+
+
+db.ref(
+"Missing"
+)
+.on(
+"value",
+function(snap){
+
+missingData=
+snap.val() || {};
+
+render();
+
+}
+);
+
+
+db.ref(
+"DeviceLocation"
+)
+.on(
+"value",
+function(snap){
+
+deviceData=
+snap.val() || {};
+
+render();
+
+}
+);
+
+
+// =========================================================
+// GET LOCATION INFORMATION
+// =========================================================
+
+function getLocationInformation(locRaw){
+
+var result={
+
+name:locRaw,
+latitude:null,
+longitude:null
+
+};
+
+
+// ---------------------------------------------------------
+// Case 1:
+// location stored as JSON string
+//
+// {"name":"GATE A",
+//  "latitude":25.2,
+//  "longitude":51.5}
+// ---------------------------------------------------------
+
+try{
+
+var obj=
+JSON.parse(locRaw);
+
+
+if(obj.name){
+
+result.name=
+obj.name;
+
+}
+
+
+if(
+obj.latitude!==undefined
+){
+
+result.latitude=
+parseFloat(
+obj.latitude
+);
+
+}
+
+
+if(
+obj.longitude!==undefined
+){
+
+result.longitude=
+parseFloat(
+obj.longitude
+);
+
+}
+
+}
+catch(e){}
+
+
+// ---------------------------------------------------------
+// Case 2:
+// LastLocation contains device ID
+// ---------------------------------------------------------
+
+if(
+deviceData[locRaw]
+){
+
+var device=
+deviceData[locRaw];
+
+
+if(device.name){
+
+result.name=
+device.name;
+
+}
+
+
+if(
+device.latitude!==undefined
+){
+
+result.latitude=
+parseFloat(
+device.latitude
+);
+
+}
+
+
+if(
+device.longitude!==undefined
+){
+
+result.longitude=
+parseFloat(
+device.longitude
+);
+
+}
+
+}
+
+
+// ---------------------------------------------------------
+// Case 3:
+// Find device by location name
+// ---------------------------------------------------------
+
+for(
+var deviceID in deviceData
+){
+
+var dev=
+deviceData[deviceID];
+
+
+if(
+dev &&
+dev.name &&
+dev.name==result.name
+){
+
+if(
+dev.latitude!==undefined
+){
+
+result.latitude=
+parseFloat(
+dev.latitude
+);
+
+}
+
+
+if(
+dev.longitude!==undefined
+){
+
+result.longitude=
+parseFloat(
+dev.longitude
+);
+
+}
+
+break;
+
+}
+
+}
+
+
+return result;
+
+}
+
+
+// =========================================================
+// RENDER TABLE
+// =========================================================
+
+function render(){
+
+var table=
+document
+.getElementById("table");
+
+
+table.innerHTML="";
+
+
+var inside=0;
+
+var missing=0;
+
+
+for(
+var id in lastData
+){
+
+inside++;
+
+
+var locRaw=
+lastData[id].location;
+
+
+var time=
+lastData[id].time;
+
+
+// Get name + coordinates
+
+var locationInfo=
+getLocationInformation(
+locRaw
+);
+
+
+var locName=
+locationInfo.name;
+
+
+var status=
+"SAFE";
+
+
+var cls=
+"safe";
+
+
+if(
+missingData[id]=="true" ||
+missingData[id]===true
+){
+
+status=
+"MISSING";
+
+cls=
+"missing";
+
+missing++;
+
+}
+
+
+// ---------------------------------------------------------
+// MAP BUTTON
+// ---------------------------------------------------------
+
+var mapButton="";
+
+
+if(
+locationInfo.latitude!==null &&
+locationInfo.longitude!==null
+){
+
+mapButton=`
+
+<button
+onclick="showCoordinatesOnMap(
+${locationInfo.latitude},
+${locationInfo.longitude},
+'${escapeQuotes(locName)}'
+)">
+
+Map
+
+</button>
+
+`;
+
+}
+else{
+
+mapButton=`
+
+<span style="color:#64748b">
+No GPS
+</span>
+
+`;
+
+}
+
+
+// ---------------------------------------------------------
+// ROW
+// ---------------------------------------------------------
+
+var row=`
+
+<tr>
+
+<td>
+${id}
+</td>
+
+<td>
+${locName}
+</td>
+
+<td>
+${time}
+</td>
+
+<td class="${cls}">
+${status}
+</td>
+
+<td>
+${mapButton}
+</td>
+
+<td>
+
+<button
+onclick="toggleInfo('${id}')">
+
+View
+
+</button>
+
+
+<div
+id="info_${id}"
+class="childInfo"
+style="display:none">
+
+</div>
+
+</td>
+
+</tr>
+
+`;
+
+
+table.innerHTML+=row;
+
+}
+
+
+document
+.getElementById("inside")
+.innerText=
+inside;
+
+
+document
+.getElementById("missing")
+.innerText=
+missing;
+
+}
+
+
+// =========================================================
+// ESCAPE TEXT
+// =========================================================
+
+function escapeQuotes(text){
+
+return String(text)
+.replace(/'/g,"\\'");
+
+}
+
+
+// =========================================================
+// SHOW LOCATION ON MAP
+// =========================================================
+
+function showCoordinatesOnMap(
+latitude,
+longitude,
+locationName
+){
+
+if(
+isNaN(latitude) ||
+isNaN(longitude)
+){
+
+alert(
+"Coordinates are not available for this location."
+);
+
+return;
+
+}
+
+
+var map=
+document
+.getElementById("map");
+
+
+map.src=
+
+"https://maps.google.com/maps?q="+
+
+latitude+
+
+","+
+
+longitude+
+
+"&z=18&output=embed";
+
+
+document
+.getElementById(
+"currentMapLocation"
+)
+.innerText=
+
+locationName+
+" ("+
+latitude+
+", "+
+longitude+
+")";
+
+}
+
+
+// =========================================================
+// CHILD INFORMATION
+// =========================================================
+
+function toggleInfo(id){
+
+var div=
+document
+.getElementById(
+"info_"+id
+);
+
+
+if(
+div.style.display=="block"
+){
+
+div.style.display=
+"none";
+
+return;
+
+}
+
+
+div.style.display=
+"block";
+
+
+db.ref(
+"Children/"+id
+)
+.once(
+"value"
+)
+.then(
+function(c){
+
+var child=
+c.val();
+
+
+var html="";
+
+
+if(child){
+
+html+=
+"<b>Name:</b> "+
+child.name+
+"<br>";
+
+
+html+=
+"<b>Parent:</b> "+
+child.parent+
+"<br>";
+
+
+html+=
+"<b>Phone:</b> "+
+child.phone+
+"<br><br>";
+
+}
+
+
+// =========================================================
+// HISTORY
+// =========================================================
+
+db.ref(
+"History/"+id
+)
+.limitToLast(3)
+.once(
+"value"
+)
+.then(
+function(hist){
+
+html+=
+"<b>Last Locations:</b><br>";
+
+
+hist.forEach(
+function(h){
+
+var d=
+h.val();
+
+
+var locText=
+d.location;
+
+
+try{
+
+var obj=
+JSON.parse(
+d.location
+);
+
+
+if(obj.name){
+
+locText=
+obj.name;
+
+}
+
+}
+catch(e){}
+
+
+html+=
+locText+
+" - "+
+d.time+
+"<br>";
+
+});
+
+
+html+=`
+
+<br>
+
+<button
+onclick="childFound('${id}')">
+
+Child Found
+
+</button>
+
+`;
+
+
+div.innerHTML=
+html;
+
+});
+
+});
+
+}
+
+
+// =========================================================
+// CHILD FOUND
+// =========================================================
+
+function childFound(id){
+
+    db.ref("Missing/"+id).set(false);
+
+    db.ref("Found/"+id).set(true);
+}
+
+</script>
+
+<script>
+function connectCamera(){
+  var ip=document.getElementById('cameraIP').value.trim();
+  var frame=document.getElementById('cameraFrame');
+  if(!ip){
+    frame.innerHTML='<div class="cameraPlaceholder"><strong>!</strong>Please enter the camera IP address.</div>';
+    return;
+  }
+  frame.innerHTML='<iframe src="http://'+ip+':8080/video" allow="autoplay"></iframe>';
+}
+</script>
+
+</body>
+</html>
